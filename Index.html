@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Market Analiz Paneli</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d1522;color:#edf3fb;font:15px Arial,sans-serif}
+main{max-width:900px;margin:auto;padding:18px 14px 40px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:24px;margin:4px 0} .muted{color:#9eafc4;font-size:13px;line-height:1.5}
+.badge{background:#1c2c40;border:1px solid #344b66;border-radius:30px;padding:7px 11px;font-size:12px}
+.card{background:#162337;border:1px solid #293d56;border-radius:15px;padding:16px;margin-top:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+label{display:block;color:#aebed1;font-size:12px;margin-bottom:6px}
+select,button{background:#22364e;color:#fff;border:1px solid #405873;border-radius:10px;padding:12px;font-size:15px}
+select{min-width:150px;max-width:100%}button{cursor:pointer;font-weight:bold}
+button.primary{background:#1769d2;border-color:#287fe9;flex:1;min-width:150px}
+button:disabled{opacity:.55;cursor:wait}
+.statgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:#101c2c;border-radius:11px;padding:12px}.stat b{display:block;font-size:17px;margin-top:5px}
+.signal{font-size:28px;font-weight:800;text-align:center;padding:18px;border-radius:12px;background:#101c2c}
+.up{color:#36d995}.down{color:#ff6678}.wait{color:#f4c45c}
+table{width:100%;border-collapse:collapse}td{padding:9px 4px;border-bottom:1px solid #293d56;font-size:14px}td:last-child{text-align:right;font-weight:bold}
+#status{margin-top:12px;color:#afc0d4;font-size:13px;line-height:1.5}
+.note{border-left:3px solid #e1aa43;padding-left:12px}
+.small{font-size:12px;color:#94a8bf;line-height:1.5}
+@media(min-width:650px){.statgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><h1>📈 Market Analiz Paneli</h1><div class="muted">Texniki göstəricilər əsasında bazar təhlili</div></div>
+<div class="badge">Məlumat: Binance + Twelve Data</div>
+</header>
+
+<section class="card">
+<div class="row">
+<div><label for="asset">Kripto aktiv</label><select id="asset">
+<option>BTCUSDT</option><option>ETHUSDT</option><option>BNBUSDT</option><option>SOLUSDT</option>
+<option>XRPUSDT</option><option>ADAUSDT</option><option>DOGEUSDT</option><option>TRXUSDT</option>
+<option>AVAXUSDT</option><option>LINKUSDT</option><option>DOTUSDT</option><option>LTCUSDT</option>
+<option>BCHUSDT</option><option>ETCUSDT</option><option>NEARUSDT</option><option>TONUSDT</option>
+<option>SHIBUSDT</option><option>ATOMUSDT</option><option>UNIUSDT</option><option>APTUSDT</option>
+<optgroup label="Forex — əlavə edilən cütlüklər">
+<option value="EURCHF">EUR/CHF</option><option value="EURUSD">EUR/USD</option>
+<option value="AEDCNY">AED/CNY</option><option value="AUDCHF">AUD/CHF</option>
+<option value="AUDUSD">AUD/USD</option><option value="USDBDT">USD/BDT</option>
+<option value="USDCHF">USD/CHF</option>
+</optgroup>
+</select></div>
+<div><label for="tf">Zaman intervalı</label><select id="tf"><option value="1m">1 dəqiqə</option><option value="5m">5 dəqiqə</option><option value="15m">15 dəqiqə</option><option value="1h">1 saat</option><option value="4h">4 saat</option></select></div>
+<button class="primary" id="analyze">ANALİZ ET</button>
+</div>
+<div style="margin-top:12px"><label for="fxkey">Forex API açarı (Twelve Data — pulsuz açar)</label><input id="fxkey" type="password" autocomplete="off" placeholder="API açarını bura yapışdır" style="width:100%;background:#22364e;color:white;border:1px solid #405873;border-radius:10px;padding:12px;font-size:15px"><div class="small">Açar yalnız bu brauzerdə saxlanır. Forex analizi üçün bir dəfə daxil et.</div></div>
+<div id="status">Aktiv və interval seç, sonra ANALİZ ET düyməsini bas.</div>
+</section>
+
+<section class="card">
+<div id="signal" class="signal wait">GÖZLƏ — analiz gözlənilir</div>
+<p id="summary" class="muted">Siqnal yalnız indikatorların uyğunluğu əsasında hesablanacaq. Bu, nəticə və ya qazanc zəmanəti deyil.</p>
+<div class="statgrid">
+<div class="stat"><span class="muted">Son qiymət</span><b id="price">—</b></div>
+<div class="stat"><span class="muted">RSI (14)</span><b id="rsi">—</b></div>
+<div class="stat"><span class="muted">MACD</span><b id="macd">—</b></div>
+<div class="stat"><span class="muted">Analiz balı</span><b id="score">—</b></div>
+</div>
+</section>
+
+<section class="card">
+<h3>İndikatorların vəziyyəti</h3>
+<table>
+<tr><td>EMA 9 / EMA 21</td><td id="ema">—</td></tr>
+<tr><td>EMA 50</td><td id="ema50">—</td></tr>
+<tr><td>Bollinger Bands</td><td id="bb">—</td></tr>
+<tr><td>Son şam istiqaməti</td><td id="candle">—</td></tr>
+<tr><td>Dəstək / Müqavimət (təxmini)</td><td id="levels">—</td></tr>
+</table>
+</section>
+
+<section class="card note">
+<strong>Əhatə dairəsi və vacib məhdudiyyət</strong>
+<p class="small">Kripto üçün Binance Spot, Forex cütlükləri üçün Twelve Data istifadə olunur. Forex canlı şamları üçün Twelve Data API açarı tələb olunur; pulsuz Basic planında gündə 800 API sorğusu limiti var. Səhmlər, əmtəələr və Pocket Option/OTC qiymətləri də hələ qoşulmayıb: bunlar üçün ayrıca, etibarlı məlumat provayderi və inteqrasiya lazımdır. Pocket Option qrafiki ilə Binance qiyməti eyni hesab edilmir. Bu panel əməliyyat açmır; siqnallar səhv ola bilər. Real puldan əvvəl demo hesabda yoxla.</p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function ema(a,p){let k=2/(p+1),v=a[0];for(let i=1;i<a.length;i++)v=a[i]*k+v*(1-k);return v}
+function rsi(a,p=14){let g=0,l=0;for(let i=a.length-p;i<a.length;i++){let d=a[i]-a[i-1];if(d>0)g+=d;else l-=d}g/=p;l/=p;if(l===0)return 100;return 100-100/(1+g/l)}
+function std(a){let m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/a.length)}
+function fmt(n){return Number(n).toLocaleString('en-US',{maximumFractionDigits:8})}
+async function analyze(){
+ const btn=$('analyze');btn.disabled=true;
+ $('status').textContent='Binance bazar məlumatları alınır və indikatorlar hesablanır...';
+ $('signal').className='signal wait';$('signal').textContent='ANALİZ GEDİR...';
+ try{
+  const s=$('asset').value,tf=$('tf').value;
+  const forex=['EURCHF','EURUSD','AEDCNY','AUDCHF','AUDUSD','USDBDT','USDCHF'];
+  let candles;
+  if(forex.includes(s)){
+    const key=$('fxkey').value.trim();
+    if(!key)throw new Error('Forex üçün Twelve Data pulsuz API açarını daxil et.');
+    localStorage.setItem('td_fx_key',key);
+    const pair=s.slice(0,3)+'/'+s.slice(3);
+    const intervalMap={'1m':'1min','5m':'5min','15m':'15min','1h':'1h','4h':'4h'};
+    const u='https://api.twelvedata.com/time_series?symbol='+encodeURIComponent(pair)+'&interval='+intervalMap[tf]+'&outputsize=220&apikey='+encodeURIComponent(key);
+    const rr=await fetch(u);if(!rr.ok)throw new Error('Forex məlumatı alınmadı (HTTP '+rr.status+').');
+    const jj=await rr.json();if(jj.status==='error')throw new Error(jj.message||'Twelve Data API xətası.');
+    if(!jj.values||jj.values.length<60)throw new Error('Bu Forex cütlüyü/interval üçün kifayət qədər şam yoxdur.');
+    candles=jj.values.slice(1).reverse().map(v=>[0,+v.open,+v.high,+v.low,+v.close]);
+  } else {
+    const url='https://api.binance.com/api/v3/klines?symbol='+encodeURIComponent(s)+'&interval='+tf+'&limit=220';
+    const res=await fetch(url);if(!res.ok)throw new Error('Binance məlumatı əlçatan deyil (HTTP '+res.status+').');
+    const raw=await res.json();if(!Array.isArray(raw)||raw.length<60)throw new Error('Kifayət qədər şam məlumatı yoxdur.');
+    candles=raw.slice(0,-1);
+  }
+  const c=candles.map(x=>+x[4]),last=c[c.length-1];
+  const e9=ema(c.slice(-80),9),e21=ema(c.slice(-120),21),e50=ema(c.slice(-180),50);
+  const rv=rsi(c),fast=ema(c.slice(-80),12),slow=ema(c.slice(-100),26);
+  const macd=fast-slow, signalLine=ema(c.slice(-35).map((_,i)=>ema(c.slice(0,c.length-35+i+1),12)-ema(c.slice(0,c.length-35+i+1),26)),9);
+  const hist=macd-signalLine;
+  const sample=c.slice(-20),mid=sample.reduce((a,b)=>a+b,0)/sample.length,sd=std(sample),upper=mid+2*sd,lower=mid-2*sd;
+  const prev=c[c.length-2],lastC=candles[candles.length-1],bull=lastC[4]>lastC[1];
+  let score=0,parts=[];
+  if(e9>e21){score++;parts.push('EMA qısamüddətli trend müsbətdir')}else{score--;parts.push('EMA qısamüddətli trend mənfidir')}
+  if(last>e50){score++;parts.push('qiymət EMA50 üzərindədir')}else{score--;parts.push('qiymət EMA50 altındadır')}
+  if(hist>0){score++;parts.push('MACD müsbət impuls göstərir')}else{score--;parts.push('MACD mənfi impuls göstərir')}
+  if(rv>52&&rv<70)score++;else if(rv<48&&rv>30)score--;else parts.push('RSI neytral/aşırı zonadadır');
+  if(last>prev)score++;else if(last<prev)score--;
+  let direction='WAIT',label='GÖZLƏ — aydın üstünlük yoxdur',cls='wait';
+  if(score>=3){direction='CALL';label='YUXARI — CALL';cls='up'}
+  if(score<=-3){direction='PUT';label='AŞAĞI — PUT';cls='down'}
+  $('signal').className='signal '+cls;$('signal').textContent=label;
+  $('price').textContent=fmt(last);$('rsi').textContent=rv.toFixed(1);
+  $('macd').textContent=(hist>=0?'+':'')+fmt(hist);$('score').textContent=score+'/5';
+  $('ema').textContent=e9>e21?'Yuxarı kəsişmə/trend':'Aşağı kəsişmə/trend';
+  $('ema50').textContent=last>e50?'Qiymət EMA50 üzərində':'Qiymət EMA50 altında';
+  $('bb').textContent=last>upper?'Yuxarı banddan kənar':last<lower?'Aşağı banddan kənar':'Bandların daxilində';
+  $('candle').textContent=bull?'Yüksəliş şamı':'Eniş şamı';
+  const lows=candles.slice(-30).map(x=>+x[3]),highs=candles.slice(-30).map(x=>+x[2]);
+  $('levels').textContent=fmt(Math.min(...lows))+' / '+fmt(Math.max(...highs));
+  $('summary').textContent='Qiymət mənbəyi: '+(forex.includes(s)?'Twelve Data Forex':'Binance Spot')+'. '+parts.join('; ')+'. İndikator balı ehtimal faizi deyil.';
+  $('status').textContent=s+' · '+tf+' · son tamamlanmış şam əsasında yeniləndi. Vaxt: '+new Date().toLocaleTimeString();
+ }catch(e){$('signal').className='signal wait';$('signal').textContent='MƏLUMAT ƏLDƏ EDİLMƏDİ';$('status').textContent=e.message+' İnternet bağlantısını yoxla və yenidən cəhd et.'}
+ finally{btn.disabled=false}
+}
+$('fxkey').value=localStorage.getItem('td_fx_key')||'';
+$('analyze').addEventListener('click',analyze);
+</script>
+</body>
+</html>
